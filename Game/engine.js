@@ -163,7 +163,7 @@ for(let x of [-86,86])for(let z of [-58,-20,14,47,86]){if(Math.abs(x)===86)tree(
 m.plane(-59,.06,47,27,28,"#94b47b");m.plane(-59,.074,47,3.2,26,"#d6cdb0");m.plane(-59,.075,47,26,3,"#d6cdb0");
 for(let x of [-69,-49])for(let z of [38,43,51,56])tree(x,z,1.12);
 m.cylinder(-59,.08,47,3.35,.42,"#bebdb4",24,3.35);m.disc(-59,.516,47,2.98,2.98,"#679ba6",0,24);m.cylinder(-59,.52,47,.35,1.16,"#b9c7c5",10,.20);m.cylinder(-59,1.53,47,.72,.18,"#a4bec0",12,.48);m.cylinder(-59,1.66,47,.05,.45,"#a9d7dd",8,.045);obstacles.push([-62.4,-55.6,43.6,50.4]);
-for(let x of [-65,-53])for(let z of [43,51]){m.box(x,.08,z,2.2,.18,.8,"#65766d");m.box(x,.58,z,2.2,.15,.8,"#ab835b");m.box(x,.85,z-.3,2.2,.35,.14,"#b18a61");for(let q of [-.83,.83])m.box(x+q,.18,z,.13,.42,.62,"#4c5758")}
+for(let x of [-65,-53])for(let z of [43,51]){obstacles.push([x-1.1,x+1.1,z-.4,z+.4]);m.box(x,.08,z,2.2,.18,.8,"#65766d");m.box(x,.58,z,2.2,.15,.8,"#ab835b");m.box(x,.85,z-.3,2.2,.35,.14,"#b18a61");for(let q of [-.83,.83])m.box(x+q,.18,z,.13,.42,.62,"#4c5758")}
 for(let i=0;i<22;i++){let xx=-72+(i%11)*2.6,zz=i<11?34:60;m.cylinder(xx,.10,zz,.32,.12,"#587d55",6,.22);m.cylinder(xx,.22,zz,.11,.20,i%3?"#daa567":"#cb797d",6,.05)}
 // Motorsport plaza: wide asphalt, colored curbs, track obstacles supplied by physics.
 m.plane(59,.065,86,28,28,"#626b73");m.plane(59,.067,86,20,19,"#778180");
@@ -171,11 +171,11 @@ for(let x=-13;x<=13;x+=1.3)for(let z of [-13,13])m.plane(59+x,.085,86+z,1.3,.45,
 for(let z=-12;z<=12;z+=1.3)for(let x of [-13,13])m.plane(59+x,.085,86+z,.45,1.3,Math.round(z/1.3)%2?"#ebdfcb":"#c9776b");
 for(let i=0;i<8;i++)m.plane(52+i*2,.082,75,1.4,.18,"#e8e6d6");
 // Lights, crosswalks and decorative utility boxes on extended road corridors.
-for(let x of [-40,40,-78,78])for(let z of [-63,-30,10,43,82,110]){let side=x>0?1:-1,xx=x+side*5.85;m.cylinder(xx,.06,z,.14,4.2,"#536368",8,.09);m.box(xx-side*.45,4.12,z,1.05,.11,.16,"#65747a");m.box(xx-side*.93,4.02,z,.45,.17,.38,"#e0dbab")}
+for(let x of [-40,40,-78,78])for(let z of [-63,-30,10,43,82,110]){let side=x>0?1:-1,xx=x+side*5.85;obstacles.push([xx-.18,xx+.18,z-.18,z+.18]);m.cylinder(xx,.06,z,.14,4.2,"#536368",8,.09);m.box(xx-side*.45,4.12,z,1.05,.11,.16,"#65747a");m.box(xx-side*.93,4.02,z,.45,.17,.38,"#e0dbab")}
 for(let z of [-40,68,104])for(let x of [-40,0,40])for(let j=-3;j<=3;j++)for(let side of [-1,1])m.plane(x+j*.96,.075,z+side*3.7,.55,1.25,"#d9ded1");
 // Distinct corners with traffic lights, painted curb islands and street lamps.
 for(let z of [0,28,68])for(let x of [0,40,-40]){
- for(let side of [-1,1]){let xx=x+side*5.55,zz=z+side*5.35;
+ for(let side of [-1,1]){let xx=x+side*5.55,zz=z+side*5.35;obstacles.push([xx-.17,xx+.17,zz-.17,zz+.17]);
   m.cylinder(xx,.06,zz,.13,3.18,"#52676b",8,.08);m.box(xx,2.75,zz,.34,.61,.28,"#2c3e47");
   for(let j=0;j<3;j++)m.box(xx,2.83+j*.16,zz-side*.159,.19,.105,.06,["#86c77e","#c5a35c","#a85e55"][j]);
  }

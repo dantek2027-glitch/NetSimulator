@@ -103,3 +103,27 @@ html,body,#game,#game *{-webkit-user-select:none!important;user-select:none!impo
 #game .overlay .modal button{touch-action:manipulation}
 .brand small{font-size:9px;color:#b4cec8;margin:0;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-height:450px) and (orientation:landscape){.brand small{font-size:8px;max-width:100px}.mission{width:186px}.hud-top{top:6px}.mission h2{font-size:13px}.mission p{font-size:11px}.mission-distance{font-size:10px}.radio{font-size:11px}}
+
+/* 0.7 travel, work day and journey UI */
+.hud-buttons{display:flex;gap:5px;pointer-events:auto}
+#travelBtn{font-size:19px}
+.travel-modal{max-width:520px}
+.travel-modal .modal-head p{font-size:12px;margin:0 0 9px}
+.travel-destination{border:1px solid #57726f;border-radius:10px;margin:10px 0;padding:10px;background:#172f39}
+.travel-destination > div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.travel-destination > div b{font-size:17px;color:#e5f4e9}
+.travel-destination > div span{font-size:10px;color:#99b8bd}
+.travel-destination > div p{width:100%;font-size:11px;margin:0 0 7px;color:#b3c8c7}
+.route-option{display:grid;grid-template-columns:31px 1fr auto;align-items:center;gap:8px;text-align:left;width:100%;background:#203c47;border:1px solid #58777e;border-radius:7px;padding:7px 9px;margin-top:5px;min-height:43px;color:#e4efeb}
+.route-symbol{font-size:21px;text-align:center;color:#a7edb7}
+.route-option b,.route-option small{display:block}
+.route-option b{font-size:12px}.route-option small{font-size:10px;color:#c1d4d4;padding-top:2px}.route-option strong{font-size:11px;color:#a7edb7}
+.journey-overlay{position:absolute;z-index:22;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:18px 15px;background:linear-gradient(transparent 48%,#10262ad9 100%);pointer-events:auto}
+.journey-card{width:min(440px,85%);text-align:center;padding:12px;background:#122832de;border:1px solid #75999c;border-radius:12px}
+.journey-card h2{font-size:20px;margin:4px 0;color:#e6f6e8}
+.journey-card p{font-size:12px;margin:5px 0;color:#a6c8c5}
+.journey-track{height:5px;background:#35565c;border-radius:5px;overflow:hidden;margin:10px 0 4px}
+#journeyProgress{height:100%;background:#a7edb7;width:0%}#journeyTime{font-variant-numeric:tabular-nums;color:#cfebd5;font-size:11px}
+#restDay:disabled{opacity:.45}
+@media(max-height:450px) and (orientation:landscape){.travel-modal{max-width:490px;padding:12px}.travel-destination{padding:7px;margin:7px 0}.journey-card h2{font-size:16px}.journey-card{padding:8px}}
+.travel-notice:empty{display:none}.travel-notice{font-size:12px!important;color:#f5bd9e!important;border-left:2px solid #f5bd9e;padding:7px 9px;background:#26343d;border-radius:5px}

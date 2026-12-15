@@ -25,7 +25,7 @@ function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,ma
   ];
   for(let v of fleet)if(v.ai)v.laneX=v.x;
   fleet[0].damage=cap(Number(van.damage)||0,0,100);
-  const props=[],particles=[],ramps=[{x:2.3,z:27.5,yaw:0},{x:-2.4,z:-1.8,yaw:Math.PI},{x:54,z:86,yaw:0},{x:64,z:86,yaw:Math.PI},{x:42,z:68,yaw:0}];
+  const props=[],particles=[],pedestrians=[],ramps=[{x:2.3,z:27.5,yaw:0},{x:-2.4,z:-1.8,yaw:Math.PI},{x:54,z:86,yaw:0},{x:64,z:86,yaw:Math.PI},{x:42,z:68,yaw:0}];
   function prop(type,x,z,yaw=0){props.push({type,x,z,yaw,homeX:x,homeZ:z,r:type==="bench"?.8:type==="pole"?.32:type==="cone"?.27:.48,mass:type==="bench"?1.5:type==="pole"?2.3:.65,vx:0,vz:0,y:0,vy:0,spin:0,tilt:0,hit:false})}
   // Objects line the curb; several are also grouped in a stunt area.
   for(const side of [-1,1])for(const z of [-21,-10,8,16,22,36,47]){prop((Math.abs(z)%3===1)?"cone":"bin",side*4.65,z);if(z===8||z===22||z===36)prop("bench",side*6.9,z+1.8,side>0?Math.PI/2:-Math.PI/2);}
@@ -34,6 +34,56 @@ function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,ma
   for(let i=0;i<4;i++)prop("crate",10.3+i*.6,-2.8);
   for(let side of [-1,1])for(let z of [-56,-36,10,42,80,108]){prop("cone",side*43.9,z);prop("bin",side*44.65,z+1.6)}
   for(let i=0;i<8;i++){prop("cone",48+i*3.0,96.5);if(i<5)prop("crate",49+i*3.8,90.5)}
+  // Moving sidewalk NPCs are simulated bodies, not merely drawn scenery.
+  const streets=[0,40,-40,78,-78],shirts=["#916d8f","#708ba0","#b17d72","#77966d","#b1915e"];
+  for(let i=0;i<30;i++){
+   let street=streets[i%5],side=i%2?1:-1,homeX=street+side*5.35,homeZ=bounds.minZ+5+(i*23)%(bounds.maxZ-bounds.minZ-10);
+   pedestrians.push({id:"ped-"+i,x:homeX,z:homeZ,homeX,homeZ,yaw:0,phase:i*1.3,shirt:shirts[i%shirts.length],direction:i%3===0?-1:1,walking:true,y:0,vx:0,vz:0,vy:0,spin:0,tilt:0,down:0,r:.28});
+  }
+  // Some pedestrians deliberately use zebra crossings; they can recover after slapstick impacts.
+  for(let i=0;i<6;i++){let road=streets[i%5],z=[0,28,68][i%3]+3.7,x=road-4.4;
+    pedestrians.push({id:"cross-"+i,x,z,homeX:x,homeZ:z,cross:true,center:road,yaw:Math.PI/2,phase:i,shirt:shirts[(i+2)%5],direction:1,walking:true,y:0,vx:0,vz:0,vy:0,spin:0,tilt:0,down:0,r:.28});
+  }
+  function inBox(x,z,cx,cz,yaw,w,d,pad){
+    let dx=x-cx,dz=z-cz,C=Math.cos(yaw),S=Math.sin(yaw),xx=dx*C-dz*S,zz=dx*S+dz*C;
+    return Math.abs(xx)<w/2+pad&&Math.abs(zz)<d/2+pad
+  }
+  function carSize(c){return c.profile==="city"?[1.88,3.55]:c.profile==="sport"?[2.20,4.75]:c.profile==="drift"?[2.1,4.4]:[2.12,4.4]}
+  function playerBlocked(x,z,pad=.28,ignore=null,extra=[]){
+   if(x<bounds.minX+pad||x>bounds.maxX-pad||z<bounds.minZ+pad||z>bounds.maxZ-pad)return true;
+   if(obstacles.some(b=>x>b[0]-pad&&x<b[1]+pad&&z>b[2]-pad&&z<b[3]+pad))return true;
+   for(let c of fleet){if(c!==ignore&&c.y<1.65&&inBox(x,z,c.x,c.z,c.yaw,...carSize(c),pad))return true}
+   for(let p of props){if(p.y>.9)continue;let dims=p.type==="bench"?[1.66,.70]:p.type==="cone"?[.64,.64]:p.type==="sign"?[.65,.42]:[.78,.78];if(inBox(x,z,p.x,p.z,p.yaw,...dims,pad))return true}
+   for(let r of ramps)if(inBox(x,z,r.x,r.z,r.yaw,2,2.7,pad))return true;
+   for(let p of pedestrians){if(p.y<1.1&&hypot(x-p.x,z-p.z)<pad+p.r)return true}
+   for(let p of extra){if(hypot(x-p[0],z-p[1])<pad+(p[2]||.3))return true}
+   return false
+  }
+  function movePlayer(x,z,dx,dz,extra=[]){
+   let steps=Math.max(1,Math.ceil(hypot(dx,dz)/.14));for(let i=0;i<steps;i++){let X=x+dx/steps,Z=z+dz/steps;if(!playerBlocked(X,z,.26,null,extra))x=X;if(!playerBlocked(x,Z,.26,null,extra))z=Z}return{x,z}
+  }
+  function hitPedestrian(c,p,driver){
+   if(c.y>.8||p.down>0||p.y>.35)return;
+   const speed=hypot(c.vx,c.vz);if(speed<2.4||!inBox(p.x,p.z,c.x,c.z,c.yaw,...carSize(c),.21))return;
+   const dx=p.x-c.x,dz=p.z-c.z,C=Math.cos(c.yaw),S=Math.sin(c.yaw);
+   let sign=(dx*C-dz*S)>=0?1:-1,sideX=C*sign,sideZ=-S*sign;
+   p.x+=sideX*.65;p.z+=sideZ*.65;p.vx=c.vx*.72+sideX*3.4;p.vz=c.vz*.72+sideZ*3.4;p.vy=cap(3.6+speed*.32,4.5,9);p.y=.12;p.spin=(sign*4.5);p.tilt=.22;p.down=4.2;p.walking=false;
+   c.vx*=.94;c.vz*=.94;if(c===driver)impact(c,p.x,p.z,speed,"pedestrian",0)
+  }
+  function movePedestrians(dt){
+   for(let p of pedestrians){
+    if(p.down>0){p.down=Math.max(0,p.down-dt);p.x=cap(p.x+p.vx*dt,bounds.minX+.4,bounds.maxX-.4);p.z=cap(p.z+p.vz*dt,bounds.minZ+.4,bounds.maxZ-.4);p.y+=p.vy*dt;p.vy-=12*dt;p.yaw+=p.spin*dt;p.tilt=Math.min(1.65,p.tilt+dt*4.1);
+     if(p.y<0){p.y=0;p.vy=p.vy<-2?-p.vy*.22:0;p.vx*=Math.exp(-dt*3.4);p.vz*=Math.exp(-dt*3.4);p.spin*=Math.exp(-dt*5)}
+     if(p.down<=0){p.x=p.homeX;p.z=p.homeZ;p.y=p.vx=p.vz=p.vy=p.spin=p.tilt=0;p.walking=true}
+     continue;
+    }
+    let nx=p.x+(p.cross?p.direction*dt*1.25:0),nz=p.z+(p.cross?0:p.direction*dt*.95);
+    if(p.cross&&(Math.abs(nx-p.center)>5.4)){p.direction*=-1;nx=p.x}
+    if(!p.cross&&(nz>bounds.maxZ-5||nz<bounds.minZ+5)){p.direction*=-1;nz=p.z}
+    if(obstacles.some(b=>nx>b[0]-.22&&nx<b[1]+.22&&nz>b[2]-.22&&nz<b[3]+.22)||fleet.some(c=>hypot(c.vx,c.vz)<2&&c.y<.65&&inBox(nx,nz,c.x,c.z,c.yaw,...carSize(c),.27))){p.direction*=-1;nx=p.x;nz=p.z}
+    p.walking=nx!==p.x||nz!==p.z;p.x=nx;p.z=nz;p.yaw=p.cross?p.direction*Math.PI/2:p.direction>0?0:Math.PI;p.phase+=dt*.72;
+   }
+  }
   let chaos=0,shake=0,eventCooldown=0,smokeTime=0,combo=0,comboTime=0;
   function emit(x,y,z,color,n=8,speed=5){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=Math.random()*speed;particles.push({x,y,z,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:1+Math.random()*3,life:.35+Math.random()*.75,age:0,color,size:.05+Math.random()*.16})}while(particles.length>90)particles.shift()}
   function impact(car,x,z,amount,kind,points=0){
@@ -137,6 +187,7 @@ function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,ma
       if(c.y>0||c.vy>0){c.y+=c.vy*dt;c.vy-=13*dt;c.pitch=cap(c.vy*.04,-.25,.22);if(c.y<0){let f=-c.vy;c.y=0;c.vy=0;c.pitch=0;if(c===driver)impact(c,c.x,c.z,f*.43,"land",10)}}else c.pitch*=Math.exp(-dt*7);
       resolveWorld(c,dt,driver);
       for(const p of props)if(Math.abs(p.x-c.x)<3&&Math.abs(p.z-c.z)<3)hitProp(c,p,driver);
+      if(c===driver)for(const p of pedestrians)if(Math.abs(p.x-c.x)<3.5&&Math.abs(p.z-c.z)<3.5)hitPedestrian(c,p,driver);
     }
     for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++)pair(fleet[i],fleet[j],driver);
     for(const p of props){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=11*dt;p.yaw+=p.spin*dt;
@@ -145,6 +196,7 @@ function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,ma
       if(Math.abs(p.vx)+Math.abs(p.vz)>.05)for(const b of obstacles)if(p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3]){p.x-=p.vx*dt*1.6;p.z-=p.vz*dt*1.6;p.vx*=-.33;p.vz*=-.33}
       p.x=cap(p.x,bounds.minX,bounds.maxX);p.z=cap(p.z,bounds.minZ,bounds.maxZ);
     }
+    movePedestrians(dt);
     for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue}p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=8*dt;if(p.y<0){p.y=0;p.vy*=-.22;p.vx*=.65;p.vz*=.65}}
   }
   function update(dt,driver,input={x:0,y:0},boost=false,brake=false,motor=false,player=null){
@@ -154,7 +206,7 @@ function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,ma
   }
   function resetProps(){for(const p of props){p.x=p.homeX;p.z=p.homeZ;p.y=0;p.vx=p.vz=p.vy=p.spin=p.tilt=0;p.hit=false}particles.length=0;shake=0;combo=0}
   function repair(){for(let v of fleet){v.damage=0;v.vx=v.vz=v.vy=v.spin=v.roll=v.pitch=0;v.y=0}resetProps()}
-  return {fleet,props,particles,ramps,nearest,car,addOwned,spawnPolice,clearPolice,restoreVehicle,update,repair,resetProps,get chaos(){return chaos},get shake(){return shake},get combo(){return combo}}
+  return {fleet,props,particles,ramps,pedestrians,playerBlocked,movePlayer,nearest,car,addOwned,spawnPolice,clearPolice,restoreVehicle,update,repair,resetProps,get chaos(){return chaos},get shake(){return shake},get combo(){return combo}}
 }
 window.NWPhysics={create};
 })();
