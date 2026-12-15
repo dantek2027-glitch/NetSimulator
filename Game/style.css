@@ -93,3 +93,13 @@ button:disabled{cursor:default}
 .art-utility::before{height:22px;bottom:19px;border-radius:3px}.art-utility::after{height:20px;width:48px;left:25px;bottom:39px;border-radius:3px}.art-utility .windows{width:39px;left:29px;height:12px;bottom:43px;border-radius:1px}
 .art-sport::before{width:77px;left:12px;height:12px;border-radius:2px 13px 2px 2px}.art-sport::after{width:28px;height:10px;bottom:30px;left:34px;border-radius:10px 8px 1px 1px}.art-sport .windows{width:22px;height:6px;bottom:32px;left:37px}
 @media(max-width:620px){.art-city::before{left:9px}.art-city::after{left:24px}.art-city .windows{left:27px}.art-drift::before{left:3px}.art-drift::after{left:24px}.art-drift .windows{left:26px}.art-utility::before{left:5px}.art-utility::after{left:16px}.art-utility .windows{left:19px}.art-sport::before{left:3px}.art-sport::after{left:25px}.art-sport .windows{left:28px}.car-price{font-size:11px}}
+
+/* 0.6: app-style interaction, sharp graphics by default, retro mode remains optional. */
+html,body,#game,#game *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+#world{image-rendering:auto;touch-action:none}
+#world[data-quality="retro"]{image-rendering:pixelated}
+#game .controls,#game .controls *{touch-action:none}
+#game .overlay .modal,#game .overlay .modal *{touch-action:pan-y}
+#game .overlay .modal button{touch-action:manipulation}
+.brand small{font-size:9px;color:#b4cec8;margin:0;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:450px) and (orientation:landscape){.brand small{font-size:8px;max-width:100px}.mission{width:186px}.hud-top{top:6px}.mission h2{font-size:13px}.mission p{font-size:11px}.mission-distance{font-size:10px}.radio{font-size:11px}}

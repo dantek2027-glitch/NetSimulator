@@ -20,4 +20,6 @@ t.save();assert.equal(JSON.parse(saved).cash,910);
 sandbox.window.__NETWORLD_NATIVE_SAVE__=saved;
 localStorage.getItem=()=>{throw Error('unavailable')};
 t.startGame(true);assert.equal(t.state().cash,910);assert(t.ownsCar(t.car('owned-city')));
-console.log('PASS: contracts, dealership, ownership, stealing, patrol fine, persisted garage, native save bridge');
+for(let j=0;j<2;j++){for(let step=0;step<4;step++){t.position();t.perform();if(step===3){t.signal();t.tryCalibration();t.signal();t.tryCalibration();}}assert.equal(t.state().stage,4);t.position();t.perform()}
+assert.equal(t.state().done.length,5);assert.equal(t.state().cash,2480);assert.equal(t.target(),null);
+console.log('PASS: all five contracts, dealership, ownership, stealing, patrol fine, persisted garage, native save bridge');

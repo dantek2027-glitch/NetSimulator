@@ -7,5 +7,5 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     info=plistlib.loads(z.read(root+"Info.plist"))
     assert info["CFBundleIdentifier"]=="io.networld.pixel"
     assert info["CFBundleExecutable"]=="NetWorld"
-    assert info["CFBundleVersion"]=="5"
+    assert info["CFBundleVersion"]=="6"
     print("IPA validada: binario, Info.plist, iconos y juego completo offline.")

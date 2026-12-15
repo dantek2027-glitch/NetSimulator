@@ -5,7 +5,7 @@ const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const hypot=Math.hypot;
 function body(id,name,x,z,yaw,color,kind="car",ai=0){return {id,name,x,z,yaw,color,kind,ai,homeX:x,homeZ:z,homeYaw:yaw,homeAI:ai,vx:0,vz:0,y:0,vy:0,damage:0,spin:0,pitch:0,roll:0,r:kind==="van"?1.30:1.18,rampCooldown:0,top:kind==="van"?12.5:15.5,power:kind==="van"?12:13.3,grip:7.5}}
-function create(van,obstacles,notify=()=>{}){
+function create(van,obstacles,notify=()=>{},bounds={minX:-90,maxX:90,minZ:-76,maxZ:116}){
   const fleet=[
     body("van","Camioneta",van.x,van.z,van.yaw,"#e0e4c9","van"),
     body("red","Deportivo rojo",3.1,-14.1,0,"#c76f64"),
@@ -13,16 +13,27 @@ function create(van,obstacles,notify=()=>{}){
     body("yellow","Compacto amarillo",3.35,20.5,0,"#d5b76c"),
     body("green","Auto verde",-3.1,39,Math.PI,"#72a68a"),
     body("traffic1","Sedán de ciudad",2.15,-24,0,"#bca66e","car",1),
-    body("traffic2","Auto de ciudad",-2.10,49,Math.PI,"#96a4bc","car",-1)
+    body("traffic2","Auto de ciudad",-2.10,49,Math.PI,"#96a4bc","car",-1),
+    body("traffic3","Sedán ejecutivo",42.1,-61,0,"#9ab4bc","car",1),
+    body("traffic4","Compacto",37.9,104,Math.PI,"#cb9a70","car",-1),
+    body("traffic5","Auto familiar",-37.9,-19,0,"#adc2a4","car",1),
+    body("traffic6","Sedán",-42.1,85,Math.PI,"#986f83","car",-1),
+    body("park-blue","Coupé costero",58,74,0,"#5d9ab4","car"),
+    body("park-gray","Sedán grafito",-45,49,Math.PI,"#81878e","car"),
+    body("park-white","Camioneta de carga",44.6,-22,0,"#d9d9ce","van")
+
   ];
+  for(let v of fleet)if(v.ai)v.laneX=v.x;
   fleet[0].damage=cap(Number(van.damage)||0,0,100);
-  const props=[],particles=[],ramps=[{x:2.3,z:27.5,yaw:0},{x:-2.4,z:-1.8,yaw:Math.PI}];
+  const props=[],particles=[],ramps=[{x:2.3,z:27.5,yaw:0},{x:-2.4,z:-1.8,yaw:Math.PI},{x:54,z:86,yaw:0},{x:64,z:86,yaw:Math.PI},{x:42,z:68,yaw:0}];
   function prop(type,x,z,yaw=0){props.push({type,x,z,yaw,homeX:x,homeZ:z,r:type==="bench"?.8:type==="pole"?.32:type==="cone"?.27:.48,mass:type==="bench"?1.5:type==="pole"?2.3:.65,vx:0,vz:0,y:0,vy:0,spin:0,tilt:0,hit:false})}
   // Objects line the curb; several are also grouped in a stunt area.
   for(const side of [-1,1])for(const z of [-21,-10,8,16,22,36,47]){prop((Math.abs(z)%3===1)?"cone":"bin",side*4.65,z);if(z===8||z===22||z===36)prop("bench",side*6.9,z+1.8,side>0?Math.PI/2:-Math.PI/2);}
   for(let i=0;i<5;i++){prop("cone",9+i*.7,27.3);prop("crate",-9-i*.6,-.9)}
   for(const side of [-1,1])for(const z of [-6,16,35])prop("sign",side*5.8,z+.8);
   for(let i=0;i<4;i++)prop("crate",10.3+i*.6,-2.8);
+  for(let side of [-1,1])for(let z of [-56,-36,10,42,80,108]){prop("cone",side*43.9,z);prop("bin",side*44.65,z+1.6)}
+  for(let i=0;i<8;i++){prop("cone",48+i*3.0,96.5);if(i<5)prop("crate",49+i*3.8,90.5)}
   let chaos=0,shake=0,eventCooldown=0,smokeTime=0,combo=0,comboTime=0;
   function emit(x,y,z,color,n=8,speed=5){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=Math.random()*speed;particles.push({x,y,z,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:1+Math.random()*3,life:.35+Math.random()*.75,age:0,color,size:.05+Math.random()*.16})}while(particles.length>90)particles.shift()}
   function impact(car,x,z,amount,kind,points=0){
@@ -42,7 +53,7 @@ function create(van,obstacles,notify=()=>{}){
   }
   function spawnPolice(x,z){
     let p=car("patrol");if(p)return p;
-    let zz=z>22?Math.max(-25,z-20):Math.min(49,z+22),xx=x>0?2.1:-2.1;
+    let zz=cap(z+(z>22?-20:22),bounds.minZ+4,bounds.maxZ-4),lane=Math.round(x/40)*40,xx=cap(lane+(x>=lane?2.1:-2.1),bounds.minX+3,bounds.maxX-3);
     p=body("patrol","Patrulla",xx,zz,z<zz?Math.PI:0,"#6389b4","car",0);
     p.police=true;p.top=13;p.power=14;p.grip=9;fleet.push(p);return p;
   }
@@ -59,7 +70,7 @@ function create(van,obstacles,notify=()=>{}){
       c.x+=dx*(c.r-d+.026);c.z+=dz*(c.r-d+.026);let along=c.vx*dx+c.vz*dz;
       if(along<0){c.vx-=1.45*along*dx;c.vz-=1.45*along*dz;c.vx*=.72;c.vz*=.72;c.spin+=cap(along*.13,-2.2,2.2);c.damage=cap(c.damage+Math.abs(along)*1.7,0,100);if(c===driver&&Math.abs(along)>2)impact(c,c.x-dx*c.r,c.z-dz*c.r,-along,"wall",Math.ceil(-along*1.8));else if(c.ai&&Math.abs(along)>3)c.ai=0}
     }
-    for(let [coord,vkey,limit] of [["x","vx",34],["z","vz",53]]){let min=coord==="z"?-28:-34,max=limit;if(c[coord]<min||c[coord]>max){let speed=Math.abs(c[vkey]);c[coord]=cap(c[coord],min,max);c[vkey]*=-.4;if(c===driver&&speed>2)impact(c,c.x,c.z,speed,"wall",0)}}
+    for(let [coord,vkey,min,max] of [["x","vx",bounds.minX,bounds.maxX],["z","vz",bounds.minZ,bounds.maxZ]]){if(c[coord]<min||c[coord]>max){let speed=Math.abs(c[vkey]);c[coord]=cap(c[coord],min,max);c[vkey]*=-.4;if(c===driver&&speed>2)impact(c,c.x,c.z,speed,"wall",0)}}
   }
   function hitProp(c,p,driver){
     if(c.y>.5)return;
@@ -110,29 +121,29 @@ function create(van,obstacles,notify=()=>{}){
           c.vx+=(Math.sin(c.yaw)*speedTarget-c.vx)*Math.min(1,dt*3);c.vz+=(Math.cos(c.yaw)*speedTarget-c.vz)*Math.min(1,dt*3);
         }
       }else if(c.ai!==0){
-        let targetX=c.ai>0?2.15:-2.10,desired=c.ai>0?0:Math.PI;
+        let targetX=c.laneX??(c.ai>0?2.15:-2.10),desired=c.ai>0?0:Math.PI;
         let blocked=fleet.some(o=>o!==c&&Math.abs(o.x-c.x)<2.3&&(o.z-c.z)*c.ai>0&&Math.abs(o.z-c.z)<7);
         if(player&&!driver&&Math.abs(player.x-c.x)<1.9&&(player.z-c.z)*c.ai>0&&Math.abs(player.z-c.z)<6)blocked=true;
         let vel=blocked?0:5.2;c.vz+=(vel*c.ai-c.vz)*Math.min(1,dt*2);c.vx+=((targetX-c.x)*1.4-c.vx)*Math.min(1,dt*2);c.yaw+=angle(c.yaw,desired)*Math.min(1,dt*4)
       }else{
         c.vx*=Math.exp(-dt*1.45);c.vz*=Math.exp(-dt*1.45);c.roll*=Math.exp(-dt*4);
       }
-      c.yaw+=c.spin*dt;c.spin*=Math.exp(-dt*3.7);
+      c.wheelSpin=(c.wheelSpin||0)+speed*dt/.43;c.steering=(c.steering||0)+(steering-(c.steering||0))*Math.min(1,dt*12);c.yaw+=c.spin*dt;c.spin*=Math.exp(-dt*3.7);
       c.x+=c.vx*dt;c.z+=c.vz*dt;
-      if(c.ai&&c.z>53){c.z=-27;c.x=2.15}if(c.ai&&c.z< -28){c.z=52;c.x=-2.1}
+      if(c.ai&&c.z>bounds.maxZ-.5){c.z=bounds.minZ+1;c.x=c.laneX??2.15}if(c.ai&&c.z<bounds.minZ+.5){c.z=bounds.maxZ-1;c.x=c.laneX??-2.1}
       if(c===driver&&c.rampCooldown<=0&&c.y<.08&&speed>6){
         for(const r of ramps)if(hypot(c.x-r.x,c.z-r.z)<1.25&&Math.cos(c.yaw-r.yaw)>.45){c.vy=5.5+speed*.14;c.y=.07;c.rampCooldown=1.7;impact(c,c.x,c.z,speed*.5,"jump",50);break}
       }
       if(c.y>0||c.vy>0){c.y+=c.vy*dt;c.vy-=13*dt;c.pitch=cap(c.vy*.04,-.25,.22);if(c.y<0){let f=-c.vy;c.y=0;c.vy=0;c.pitch=0;if(c===driver)impact(c,c.x,c.z,f*.43,"land",10)}}else c.pitch*=Math.exp(-dt*7);
       resolveWorld(c,dt,driver);
-      for(const p of props)hitProp(c,p,driver);
+      for(const p of props)if(Math.abs(p.x-c.x)<3&&Math.abs(p.z-c.z)<3)hitProp(c,p,driver);
     }
     for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++)pair(fleet[i],fleet[j],driver);
     for(const p of props){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=11*dt;p.yaw+=p.spin*dt;
       if(p.y<=0){p.y=0;p.vy=p.vy< -1.5?-p.vy*.20:0;p.vx*=Math.exp(-dt*2.6);p.vz*=Math.exp(-dt*2.6);p.spin*=Math.exp(-dt*3.0);if(p.hit)p.tilt=Math.min(1.40,p.tilt+dt*2.3)}
       else p.tilt=Math.min(1.50,p.tilt+dt*1.3);
-      for(const b of obstacles)if(p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3]){p.x-=p.vx*dt*1.6;p.z-=p.vz*dt*1.6;p.vx*=-.33;p.vz*=-.33}
-      p.x=cap(p.x,-34,34);p.z=cap(p.z,-28,53);
+      if(Math.abs(p.vx)+Math.abs(p.vz)>.05)for(const b of obstacles)if(p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3]){p.x-=p.vx*dt*1.6;p.z-=p.vz*dt*1.6;p.vx*=-.33;p.vz*=-.33}
+      p.x=cap(p.x,bounds.minX,bounds.maxX);p.z=cap(p.z,bounds.minZ,bounds.maxZ);
     }
     for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue}p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=8*dt;if(p.y<0){p.y=0;p.vy*=-.22;p.vx*=.65;p.vz*=.65}}
   }

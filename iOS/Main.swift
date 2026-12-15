@@ -67,6 +67,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        config.preferences.isTextInteractionEnabled = false
         let bridge = WKUserContentController()
         bridge.add(SaveBridge(self), name: "networldSave")
         config.userContentController = bridge

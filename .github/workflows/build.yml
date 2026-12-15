@@ -23,6 +23,7 @@ jobs:
           node --check Game/physics.js
           node --check Game/game.js
           node tests/game.test.cjs
+          node tests/world.test.cjs
       - name: Check Xcode
         run: |
           xcodebuild -version
@@ -32,6 +33,6 @@ jobs:
       - name: Upload NETWORLD IPA
         uses: actions/upload-artifact@v4
         with:
-          name: NETWORLD-iOS-v0.5
+          name: NETWORLD-iOS-v0.6
           path: build/NetWorld.ipa
           if-no-files-found: error
