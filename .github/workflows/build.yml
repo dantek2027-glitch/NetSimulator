@@ -1,0 +1,37 @@
+name: Build NETWORLD IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iOS/**'
+      - 'Game/**'
+      - 'tests/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    name: Build and validate SideStore IPA
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check game source
+        run: |
+          node --check Game/engine.js
+          node --check Game/physics.js
+          node --check Game/game.js
+          node tests/game.test.cjs
+      - name: Check Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+      - name: Build IPA for iPhone
+        run: bash iOS/build.sh
+      - name: Upload NETWORLD IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NETWORLD-iOS-v0.5
+          path: build/NetWorld.ipa
+          if-no-files-found: error
